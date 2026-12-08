@@ -52,6 +52,9 @@ jobs:
           test -d /usr/lib/android-sdk/build-tools/34.0.0
           test -x /usr/lib/android-sdk/build-tools/34.0.0/apksigner
           test -f "$HOME/.android/debug.keystore"
+          # Configure the debug signing key directly in the Android export preset.
+          sed -i '/^\[preset.0.options\]/a keystore/debug="'$HOME'/.android/debug.keystore"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"' export_presets.cfg
+          grep -A5 '^\[preset.0.options\]' export_presets.cfg
 
       - name: Verificar projeto
         run: |
