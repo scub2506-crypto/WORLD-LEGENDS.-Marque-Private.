@@ -1,0 +1,80 @@
+name: WORLD LEGENDS - Google Play Internal Testing
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-upload-internal:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    timeout-minutes: 60
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Validar credenciais sem exibi-las
+        shell: bash
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in PLAY_SERVICE_ACCOUNT_JSON ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::GitHub Secret obrigatorio ausente: $name"
+              exit 1
+            fi
+          done
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > /tmp/play-service-account.json
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > /tmp/world-legends-release.keystore
+          test -s /tmp/world-legends-release.keystore
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/tmp/world-legends-release.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+
+      - name: Preparar Java, Android SDK e templates Godot
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=/usr/lib/android-sdk" >> "$GITHUB_ENV"
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable" build
+          curl -fsSL https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -o /tmp/godot-templates.tpz
+          unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+          cp /tmp/godot-templates/templates/* "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+
+      - name: Importar recursos
+        run: godot --headless --editor --path . --quit
+
+      - name: Gerar Android App Bundle assinado
+        run: godot --headless --path . --export-release "Android Play Store AAB" build/world-legends-release.aab
+
+      - name: Verificar AAB
+        run: |
+          test -s build/world-legends-release.aab
+          ls -lh build/world-legends-release.aab
+
+      - name: Guardar AAB como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: WORLD-LEGENDS-Release-AAB
+          path: build/world-legends-release.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Enviar para teste interno da Google Play
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJson: /tmp/play-service-account.json
+          packageName: com.worldlegends.game
+          releaseFiles: build/world-legends-release.aab
+          track: internal
+          status: completed
