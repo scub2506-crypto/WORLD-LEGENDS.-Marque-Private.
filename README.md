@@ -17,3 +17,18 @@ Projeto de jogo 3D para Android, desenvolvido com Godot 4.
 
 ## Seguranca
 Nunca coloque senhas, chaves privadas, arquivos keystore ou credenciais de conta de servico no repositorio. Esses dados devem ser configurados como GitHub Actions Secrets depois que a conta Play Console estiver pronta.
+
+
+## Monetizacao preparada (prototipo)
+- Carteira de moedas virtuais e recompensa por atividade de jogo.
+- Loja interna com item cosmetico compravel usando moedas virtuais.
+- Ponto de integracao para anuncios recompensados; a recompensa so pode ser concedida apos callback validado do SDK.
+- Botoes informativos para VIP e passe de temporada; pagamentos reais permanecem bloqueados ate integrar Google Play Billing.
+- Nenhum anuncio, pagamento ou compra real esta ativo neste momento.
+
+## Antes de publicar
+1. Integrar um plugin AdMob compativel com a versao Godot/Android e testar callbacks de anuncio recompensado.
+2. Integrar Google Play Billing para produtos consumiveis, nao consumiveis e assinatura VIP.
+3. Configurar IDs reais de produtos e unidades de anuncio no painel do desenvolvedor.
+4. Implementar persistencia segura da carteira/inventario e validacao de compras no servidor.
+5. Testar em faixa interna da Play Console; nunca usar IDs de producao em testes locais.
