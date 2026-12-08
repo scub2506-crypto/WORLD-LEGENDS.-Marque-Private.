@@ -32,3 +32,16 @@ Nunca coloque senhas, chaves privadas, arquivos keystore ou credenciais de conta
 3. Configurar IDs reais de produtos e unidades de anuncio no painel do desenvolvedor.
 4. Implementar persistencia segura da carteira/inventario e validacao de compras no servidor.
 5. Testar em faixa interna da Play Console; nunca usar IDs de producao em testes locais.
+
+
+## Android
+- Identificador do aplicativo: `com.worldlegends.game`.
+- Preset de exportacao Android Debug APK em `export_presets.cfg`.
+- Workflow de compilacao em `.github/workflows/android-apk.yml`; quando executado com sucesso, publica o APK como artefato do GitHub Actions por 14 dias.
+
+## Estado real da monetizacao
+- A carteira e o inventario do prototipo sao salvos localmente no dispositivo.
+- Moedas locais e inventario podem ser adulterados; nao representam saldo comercial seguro.
+- AdMob ainda nao esta integrado e nao ha anuncios reais sendo exibidos.
+- Google Play Billing ainda nao esta integrado; VIP, passe e compras com dinheiro real estao desativados.
+- Antes de lancar, implementar validacao de compra no servidor, restauracao de compras e politicas de privacidade/consentimento de anuncios.
