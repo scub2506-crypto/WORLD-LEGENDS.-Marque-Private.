@@ -1,0 +1,44 @@
+name: WORLD LEGENDS - Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    timeout-minutes: 30
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Verificar preset Android
+        run: |
+          test -f project.godot
+          test -f export_presets.cfg
+          mkdir -p build
+
+      - name: Importar recursos
+        run: godot --headless --editor --path . --quit
+
+      - name: Exportar APK de depuracao
+        run: godot --headless --path . --export-debug "Android Debug APK" build/world-legends-debug.apk
+
+      - name: Verificar APK gerado
+        run: |
+          test -s build/world-legends-debug.apk
+          ls -lh build/world-legends-debug.apk
+
+      - name: Disponibilizar APK para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: WORLD-LEGENDS-Android-Debug-APK
+          path: build/world-legends-debug.apk
+          if-no-files-found: error
+          retention-days: 14
