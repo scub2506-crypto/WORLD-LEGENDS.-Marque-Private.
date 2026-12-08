@@ -9,6 +9,9 @@ var driving := false
 var status_label: Label
 var build_mode := false
 var placed_blocks := 0
+var monetization: Node
+var coins_label: Label
+var shop_panel: PanelContainer
 
 func _ready() -> void:
 	_build_environment()
@@ -16,6 +19,7 @@ func _ready() -> void:
 	_build_player()
 	_build_car()
 	_build_hud()
+	_setup_monetization()
 
 func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
@@ -138,6 +142,15 @@ func _build_hud() -> void:
 	_add_hold_button(layer, "◀", Vector2(-245, -75), "move_left")
 	_add_hold_button(layer, "▶", Vector2(-95, -75), "move_right")
 	_add_hold_button(layer, "PULAR", Vector2(-310, -75), "jump")
+	coins_label = Label.new()
+	coins_label.position = Vector2(16, 252)
+	coins_label.text = "Moedas: 250"
+	layer.add_child(coins_label)
+	var shop_button := Button.new()
+	shop_button.text = "Loja / monetizacao"
+	shop_button.position = Vector2(16, 292)
+	shop_button.pressed.connect(_toggle_shop)
+	layer.add_child(shop_button)
 
 func _add_hold_button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
 	var button := Button.new()
@@ -191,8 +204,70 @@ func _place_block() -> void:
 	placed_blocks += 1
 	var offset := Vector3(3.0 + float(placed_blocks % 4) * 1.5, 0.8, 7.0 - float(placed_blocks / 4) * 1.5)
 	_add_box(player.global_position + offset, Vector3(1.5, 1.5, 1.5), _make_material(Color(0.82, 0.62, 0.28)), true)
-	status_label.text = "Blocos construídos: %d" % placed_blocks
+	monetization.add_coins(10)
+	status_label.text = "Blocos construidos: %d • +10 moedas" % placed_blocks
 
 func _process(_delta: float) -> void:
 	if driving and status_label != null:
 		status_label.text = "VEÍCULO • velocidade: %d" % int(absf(car.speed))
+
+func _setup_monetization() -> void:
+	var monetization_script = load("res://scripts/monetization.gd")
+	monetization = Node.new()
+	monetization.name = "Monetization"
+	monetization.set_script(monetization_script)
+	add_child(monetization)
+	monetization.wallet_changed.connect(_update_wallet)
+	monetization.notice.connect(_show_monetization_notice)
+
+func _update_wallet(balance: int) -> void:
+	if coins_label != null:
+		coins_label.text = "Moedas: %d" % balance
+
+func _show_monetization_notice(message: String) -> void:
+	if status_label != null:
+		status_label.text = message
+
+func _toggle_shop() -> void:
+	if shop_panel != null:
+		shop_panel.visible = not shop_panel.visible
+		return
+	var layer := get_node_or_null("CanvasLayer")
+	if layer == null:
+		return
+	shop_panel = PanelContainer.new()
+	shop_panel.name = "MonetizationShop"
+	shop_panel.position = Vector2(370, 100)
+	shop_panel.custom_minimum_size = Vector2(310, 300)
+	layer.add_child(shop_panel)
+	var column := VBoxContainer.new()
+	shop_panel.add_child(column)
+	var heading := Label.new()
+	heading.text = "LOJA WORLD LEGENDS"
+	column.add_child(heading)
+	var balance := Label.new()
+	balance.text = "Moedas virtuais: %d" % monetization.coins
+	column.add_child(balance)
+	var cosmetic := Button.new()
+	cosmetic.text = "Pintura dourada • 100 moedas"
+	cosmetic.pressed.connect(func():
+		monetization.buy_gold_paint_with_coins()
+		balance.text = "Moedas virtuais: %d" % monetization.coins
+	)
+	column.add_child(cosmetic)
+	var ad_button := Button.new()
+	ad_button.text = "Anuncio recompensado (integracao pendente)"
+	ad_button.pressed.connect(monetization.request_rewarded_ad)
+	column.add_child(ad_button)
+	var vip_button := Button.new()
+	vip_button.text = "Assinar VIP (Google Play Billing pendente)"
+	vip_button.pressed.connect(monetization.purchase_vip)
+	column.add_child(vip_button)
+	var pass_button := Button.new()
+	pass_button.text = "Comprar passe (Billing pendente)"
+	pass_button.pressed.connect(monetization.purchase_season_pass)
+	column.add_child(pass_button)
+	var close_button := Button.new()
+	close_button.text = "Fechar loja"
+	close_button.pressed.connect(func(): shop_panel.visible = false)
+	column.add_child(close_button)
