@@ -1,0 +1,11 @@
+.godot/
+.export/
+export.cfg
+export_presets.cfg
+*.apk
+*.aab
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+.DS_Store
