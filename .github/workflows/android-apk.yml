@@ -25,6 +25,7 @@ jobs:
           export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
           echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=/usr/lib/android-sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=/usr/lib/android-sdk" >> "$GITHUB_ENV"
           mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable" "$HOME/.android" build
           wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -O /tmp/godot-templates.tpz
           unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
@@ -43,7 +44,7 @@ jobs:
         run: godot --headless --editor --path . --quit
 
       - name: Exportar APK de depuracao
-        run: godot --headless --path . --export-debug "Android Debug APK" build/world-legends-debug.apk
+        run: godot --headless --verbose --path . --export-debug "Android Debug APK" build/world-legends-debug.apk
 
       - name: Verificar APK gerado
         run: |
