@@ -7,29 +7,33 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   validate-project:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Baixar codigo
         uses: actions/checkout@v4
 
-      - name: Verificar projeto Godot
+      - name: Verificar estrutura do projeto
         shell: bash
         run: |
-          if [ ! -f project.godot ]; then
-            echo "::warning::Projeto Godot ainda nao foi enviado. Adicione project.godot e as pastas do jogo para ativar a validacao.";
-            exit 0
-          fi
-          echo "Projeto Godot encontrado."
+          test -f project.godot || { echo "::error::Arquivo project.godot ausente."; exit 1; }
+          test -f scenes/main.tscn || { echo "::error::Cena principal ausente."; exit 1; }
+          test -f scripts/world.gd || { echo "::error::Script do mundo ausente."; exit 1; }
+          test -f scripts/player.gd || { echo "::error::Script do jogador ausente."; exit 1; }
 
       - name: Instalar Godot
-        if: hashFiles('project.godot') != ''
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.4.1
           use-dotnet: false
 
-      - name: Validar projeto em modo headless
-        if: hashFiles('project.godot') != ''
+      - name: Importar e validar projeto
         run: godot --headless --editor --path . --quit
+
+      - name: Inicializar cena principal
+        run: godot --headless --path . --quit-after 3
