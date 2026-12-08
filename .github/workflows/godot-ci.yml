@@ -1,0 +1,35 @@
+name: WORLD LEGENDS - Godot CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validate-project:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Verificar projeto Godot
+        shell: bash
+        run: |
+          if [ ! -f project.godot ]; then
+            echo "::warning::Projeto Godot ainda nao foi enviado. Adicione project.godot e as pastas do jogo para ativar a validacao.";
+            exit 0
+          fi
+          echo "Projeto Godot encontrado."
+
+      - name: Instalar Godot
+        if: hashFiles('project.godot') != ''
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.4.1
+          use-dotnet: false
+
+      - name: Validar projeto em modo headless
+        if: hashFiles('project.godot') != ''
+        run: godot --headless --editor --path . --quit
