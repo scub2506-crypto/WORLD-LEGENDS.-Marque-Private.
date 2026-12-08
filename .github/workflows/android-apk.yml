@@ -45,9 +45,12 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
+          yes | sdkmanager --sdk_root=/usr/lib/android-sdk --licenses >/dev/null || true
+          sdkmanager --sdk_root=/usr/lib/android-sdk "platform-tools" "platforms;android-34" "build-tools;34.0.0"
           test -x /usr/lib/android-sdk/platform-tools/adb
-          test -d /usr/lib/android-sdk/build-tools/33.0.2
-          test -x /usr/lib/android-sdk/build-tools/33.0.2/apksigner
+          test -d /usr/lib/android-sdk/platforms/android-34
+          test -d /usr/lib/android-sdk/build-tools/34.0.0
+          test -x /usr/lib/android-sdk/build-tools/34.0.0/apksigner
           test -f "$HOME/.android/debug.keystore"
 
       - name: Verificar projeto
